@@ -7,14 +7,14 @@
 ## 下载 APK
 
 <p align="center">
-  <a href="https://github.com/feng93321-netizen/Binge_watching_app/releases/download/v2026.12.04/cupfox-release.apk">
+  <a href="https://github.com/feng93321-netizen/Binge_watching_app/releases/latest/download/cupfox-release.apk">
     <img src="docs/apk-qrcode.png" alt="扫码下载 cupfox-release.apk" width="240">
   </a>
 </p>
 
 <p align="center"><b>手机扫码直接下载</b> · <code>cupfox-release.apk</code> · 48.5 MB · arm64-v8a</p>
 
-- 直接下载:<https://github.com/feng93321-netizen/Binge_watching_app/releases/download/v2026.12.04/cupfox-release.apk>
+- 直接下载:<https://github.com/feng93321-netizen/Binge_watching_app/releases/latest/download/cupfox-release.apk>
 - Release 页面:<https://github.com/feng93321-netizen/Binge_watching_app/releases/tag/v2026.12.04>
 - 文件页:<https://github.com/feng93321-netizen/Binge_watching_app/blob/main/cupfox-release.apk>
 - 安装提示:需允许「安装未知来源应用」;若微信/QQ 内置浏览器拦截下载,请改用系统相机或手机浏览器扫码。
@@ -85,4 +85,5 @@ cd apk
 FFmpeg 原生库与运行其依赖的第三方组件遵循其各自许可证,不随本仓库分发。
 
 > **使用前请阅读 [免责声明 (DISCLAIMER)](DISCLAIMER.md)**。本项目仅供技术研究与逆向学习,不得用于规避原站访问控制或传播盗版内容。
+
 
