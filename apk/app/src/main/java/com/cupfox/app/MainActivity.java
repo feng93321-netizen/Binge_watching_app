@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private WebView bridgeWebView;
     private static android.content.Context sAppContext;
+    private static MainActivity sInstance;
     private float gestureStartX;
     private float gestureStartY;
     private float gestureLastY;
@@ -93,6 +94,8 @@ public class MainActivity extends Activity {
     private float gestureStartPlayerVolume = 1f;
     private float gestureStartBrightness = -1f;
     private volatile String lastCapturedMediaUrl = "";
+    private volatile String lastCapturedHeaders = "";
+    private volatile String lastTsUrl = "";
     private volatile long lastCapturedMediaTs = 0L;
     private final AtomicLong downloadIdGenerator = new AtomicLong(1L);
     private final Map<Long, DownloadState> downloadStates = new ConcurrentHashMap<>();
@@ -113,6 +116,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sAppContext = getApplicationContext();
+        sInstance = this;
         WebView.setWebContentsDebuggingEnabled(true);
         rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(Color.WHITE);
@@ -177,7 +181,14 @@ public class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 if (request != null) {
                     String reqUrl = request.getUrl() != null ? request.getUrl().toString() : null;
+                    if (reqUrl != null && (reqUrl.contains("jiexicn") || reqUrl.contains("sskan"))) {
+                        if (reqUrl.contains("sskan")) lastTsUrl = reqUrl;
+                    }
                     captureMediaRequest(reqUrl);
+                    if (reqUrl != null && isMediaRequestUrl(reqUrl) && lastCapturedMediaUrl != null
+                            && reqUrl.equals(lastCapturedMediaUrl)) {
+                        rememberRequestHeaders(request);
+                    }
                 }
                 if (request != null && isBlockedAdRequest(request.getUrl().getHost())) {
                     return emptyResponseFor(request);
@@ -596,30 +607,38 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openLocalVideo(String path) {
             try {
-                if (path == null || path.isEmpty()) {
-                    handler.post(() -> {
-                        try {
-                            android.widget.Toast.makeText(MainActivity.this, "文件路径为空", android.widget.Toast.LENGTH_SHORT).show();
-                        } catch (Exception ignored) {}
-                    });
-                    return;
+                File file = path == null || path.isEmpty() ? null : new File(path);
+                // 兜底: 路径失效时在下载目录里找同名文件(兼容旧记录/清理后路径变化)
+                if (file == null || !file.exists()) {
+                    String dir = getDownloadDir();
+                    if (!dir.isEmpty() && path != null && !path.isEmpty()) {
+                        File f = new File(path);
+                        File candidate = new File(dir, f.getName());
+                        if (candidate.exists()) file = candidate;
+                    }
                 }
-                File file = new File(path);
-                if (!file.exists()) {
+                if (file == null || !file.exists()) {
                     Log.e("CupfoxDL", "file not found: " + path);
+                    final String name = (path == null || path.isEmpty()) ? "" : new File(path).getName();
                     handler.post(() -> {
                         try {
-                            android.widget.Toast.makeText(MainActivity.this, "文件不存在: " + file.getName(), android.widget.Toast.LENGTH_SHORT).show();
+                            android.widget.Toast.makeText(MainActivity.this,
+                                name.isEmpty() ? "文件路径为空,请重新下载" : ("文件不存在: " + name),
+                                android.widget.Toast.LENGTH_LONG).show();
                         } catch (Exception ignored) {}
                     });
                     return;
                 }
                 final String filePath = file.getAbsolutePath();
+                final String fileName = file.getName();
+                Log.d("CupfoxDL", "openLocalVideo: " + filePath + " size=" + file.length());
+                VideoPlayerActivity.plog(MainActivity.this, "bridge openLocalVideo path=" + filePath
+                        + " exists=" + file.exists() + " size=" + file.length());
                 handler.post(() -> {
                     try {
                         android.content.Intent intent = new android.content.Intent(MainActivity.this, VideoPlayerActivity.class);
                         intent.putExtra("filePath", filePath);
-                        intent.putExtra("title", file.getName());
+                        intent.putExtra("title", fileName);
                         startActivity(intent);
                     } catch (Exception e) {
                         Log.e("CupfoxDL", "launch player failed", e);
@@ -637,13 +656,53 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void rememberRequestHeaders(android.webkit.WebResourceRequest request) {
+        try {
+            java.util.Map<String, String> h = request.getRequestHeaders();
+            StringBuilder sb = new StringBuilder("{");
+            boolean first = true;
+            if (h != null) {
+                for (java.util.Map.Entry<String, String> e : h.entrySet()) {
+                    String k = e.getKey();
+                    if (k == null) continue;
+                    if (!first) sb.append(",");
+                    first = false;
+                    sb.append("\"").append(k.replace("\"", "\\\"")).append("\":\"")
+                      .append(String.valueOf(e.getValue()).replace("\\", "\\\\").replace("\"", "\\\""))
+                      .append("\"");
+                }
+            }
+            sb.append("}");
+            lastCapturedHeaders = sb.toString();
+            Log.i("CupfoxDL", "captured media headers: " + lastCapturedHeaders);
+        } catch (Throwable ignored) {}
+    }
+
+    /** 供 Python 端取播放器真实请求头(JSON)。 */
+    public static String getCapturedMediaHeaders() {
+        MainActivity act = sInstance;
+        return act == null ? "" : act.lastCapturedHeaders;
+    }
+
+    /** 供 Python 端取播放器实际请求的真实分片 URL。 */
+    public static String getCapturedTsUrl() {
+        MainActivity act = sInstance;
+        if (act == null) return "";
+        String u = act.lastTsUrl;
+        act.lastTsUrl = "";
+        return u == null ? "" : u;
+    }
+
     private void captureMediaRequest(String url) {
         if (!isMediaRequestUrl(url)) return;
         String low = url.toLowerCase();
         boolean isNewM3u8 = low.contains(".m3u8");
         boolean isTs = low.contains(".ts") && !low.contains(".m3u8");
         boolean currentIsM3u8 = lastCapturedMediaUrl != null && lastCapturedMediaUrl.toLowerCase().contains(".m3u8");
-        if (isTs && currentIsM3u8) return;
+        if (isTs && currentIsM3u8) {
+            Log.i("CupfoxDL", "captured segment url: " + url);
+            return;
+        }
         lastCapturedMediaUrl = url;
         lastCapturedMediaTs = System.currentTimeMillis();
         Log.i("CupfoxDL", "captured media url: " + url);
@@ -1011,6 +1070,107 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** HLS AES-128 分片解密: keyHex/ivHex 为 16 字节十六进制(32 字符)。 */
+    public static String aesDecryptTo(String inPath, String outPath, String keyHex, String ivHex) {
+        try {
+            byte[] key = hexToBytes(keyHex);
+            byte[] iv = hexToBytes(ivHex);
+            byte[] data = readFileBytes(new java.io.File(inPath));
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding");
+            c.init(javax.crypto.Cipher.DECRYPT_MODE,
+                   new javax.crypto.spec.SecretKeySpec(key, "AES"),
+                   new javax.crypto.spec.IvParameterSpec(iv));
+            byte[] out = c.doFinal(data);
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(outPath, false);
+            fos.write(out);
+            fos.close();
+            return "ok size=" + out.length;
+        } catch (Throwable t) {
+            return "error: " + t;
+        }
+    }
+
+    public static byte[] hexToBytes(String hex) {
+        if (hex == null) return new byte[0];
+        String h = hex.trim();
+        if (h.startsWith("0x") || h.startsWith("0X")) h = h.substring(2);
+        int n = h.length() / 2;
+        byte[] out = new byte[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = (byte) Integer.parseInt(h.substring(i * 2, i * 2 + 2), 16);
+        }
+        return out;
+    }
+
+    static byte[] readFileBytes(java.io.File f) throws java.io.IOException {
+        java.io.FileInputStream in = new java.io.FileInputStream(f);
+        byte[] buf = new byte[(int) f.length()];
+        int off = 0;
+        while (off < buf.length) {
+            int r = in.read(buf, off, buf.length - off);
+            if (r < 0) break;
+            off += r;
+        }
+        in.close();
+        return buf;
+    }
+
+    /** 探测成品是否可播: 返回 "ok duration=<ms> w=<w> h=<h>" 或 "fail:..."。 */
+    public static String probeMedia(String path) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(path);
+            String dur = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            String w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH);
+            String h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);
+            long d = dur == null ? 0 : Long.parseLong(dur);
+            if (d <= 0) return "fail: duration=0";
+            if (w == null || h == null) return "fail: no video track";
+            return "ok duration=" + d + " w=" + w + " h=" + h;
+        } catch (Throwable t) {
+            return "fail: " + t;
+        } finally {
+            try { r.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** 取 WebView 对指定 URL 的 Cookie(用于下载防盗链)。 */
+    public static String getCookieFor(String url) {
+        try {
+            android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
+            String c = cm.getCookie(url);
+            return c == null ? "" : c;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 供 Python 端驱动主 WebView 导航(调试用)。 */
+    public static void loadAppUrl(String url) {
+        try {
+            final MainActivity act = sInstance;
+            if (act == null || act.webView == null) return;
+            act.handler.post(() -> {
+                try { act.webView.loadUrl(url); } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** 供 Python 端获取稳定的下载目录(外部私有目录),保证下载完能被播放器读取。 */
+    public static String getDownloadDir() {
+        try {
+            android.content.Context ctx = sAppContext;
+            if (ctx == null) return "";
+            File dir = ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir == null) dir = new File(ctx.getFilesDir(), "downloads");
+            if (!dir.exists() && !dir.mkdirs()) return "";
+            return dir.getAbsolutePath();
+        } catch (Exception e) {
+            Log.e("CupfoxDL", "getDownloadDir failed", e);
+            return "";
+        }
+    }
+
     public static boolean convertTsDirToMp4(String segDir, String mp4Path) {
         MediaMuxer muxer = null;
         try {
@@ -1112,11 +1272,20 @@ public class MainActivity extends Activity {
             java.io.InputStream is = p.getInputStream();
             StringBuilder sb = new StringBuilder();
             byte[] buf = new byte[4096];
+            // 必须持续读空管道: 提前 break 会让 ffmpeg 阻塞在写满的管道上, waitFor 永不返回
+            boolean tail = true;
+            long deadline = System.currentTimeMillis() + 30 * 60 * 1000L;
             while (true) {
                 int r = is.read(buf);
                 if (r < 0) break;
-                sb.append(new String(buf, 0, r));
-                if (sb.length() > 4096) break;
+                if (tail) {
+                    sb.append(new String(buf, 0, r));
+                    if (sb.length() > 8192) tail = false;
+                }
+                if (System.currentTimeMillis() > deadline) {
+                    try { p.destroy(); } catch (Exception ignored) {}
+                    return "error: ffmpeg timeout";
+                }
             }
             int rc = p.waitFor();
             return "rc=" + rc + " " + sb.toString();

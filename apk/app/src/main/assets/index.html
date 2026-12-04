@@ -2,116 +2,127 @@
 {% block title %}茶杯狐{% endblock %}
 {% block main %}
 <div class="mobile-main-type-extra">
-    <div class="head flex">
-        <div class="banner">
+    <!-- 首页 tab -->
+    <div id="tabHome">
+        <div class="banner" style="width:100%;overflow:hidden">
             <div class="banner-box swiper-container">
                 <div class="swiper-wrapper">
                     {% for b in banners %}
                     <div class="swiper-slide">
-                        <a class="img-lazyload" style="background-image: url(/poster/{{ b.id }}.jpg);display:block" href="/video/{{ b.id }}.html"></a>
+                        <a style="display:block;position:relative;width:100%;padding-top:58%" href="/video/{{ b.id }}.html">
+                            <img src="/poster/{{ b.id }}.jpg" alt="{{ b.title }}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain">
+                        </a>
                     </div>
                     {% endfor %}
                 </div>
                 <div class="swiper-pagination"></div>
             </div>
         </div>
-        <div class="home-box border-shadow">
-            <div class="home-nav flex">
-                <div class="nav flex"><a href="/type/1.html" class="nav-block"><img src="/static/images/dy.svg"><div class="nav-title">电影</div></a></div>
-                <div class="nav flex"><a href="/type/2.html" class="nav-block"><img src="/static/images/tv.svg"><div class="nav-title">电视剧</div></a></div>
-                <div class="nav flex"><a href="/type/3.html" class="nav-block"><img src="/static/images/zy.svg"><div class="nav-title">综艺</div></a></div>
-                <div class="nav flex"><a href="/type/4.html" class="nav-block"><img src="/static/images/dm.svg"><div class="nav-title">动漫</div></a></div>
-                <div class="nav flex"><a href="/gbook.html" class="nav-block"><img src="/static/images/xp.svg"><div class="nav-title">留言</div></a></div>
-                <div class="nav flex"><a href="javascript:void(0)" class="nav-block" onclick="document.getElementById('downloadSection').scrollIntoView({behavior:'smooth'})"><img src="/static/images/xp.svg"><div class="nav-title">下载</div></a></div>
-            </div>
-        </div>
-    </div>
-    <div class="panel border-shadow" id="downloadSection" style="display:none">
-        <div class="list">
-            <div class="container-more">
-                <div class="left-section">
-                    <span class="movie-list-title">离线下载</span>
-                </div>
-            </div>
-            <div class="tab-content active" id="downloadList" style="padding:0 14px 10px"></div>
-        </div>
-    </div>
-    {% if hot_movies %}
-    <div class="panel border-shadow" data-index="hot">
-        <div class="list">
-            <div class="container-more">
-                <div class="left-section">
-                    <span class="movie-list-title">热映</span>
-                </div>
-            </div>
-            <div class="tab-content active">
-                <div class="movie-list-body flex">
-                    {% for v in hot_movies %}
-                    <div class="movie-list-item">
-                        <a href="/video/{{ v.id }}.html?title={{ v.title|urlencode }}" title="{{ v.title }}">
-                            <div class="movie-post-wrapper">
-                                <div class="movie-post-lazyload Lazy" data-original="/poster/{{ v.id }}.jpg" style="background-image: url('/static/images/load.png')"></div>
-                                <div class="movie-item-score">{{ v.year }}</div>
-                                <div class="movie-item-note">{{ v.note }}</div>
-                            </div>
-                            <div class="movie-info">
-                                <div class="movie-title txtHide" title="{{ v.title }}影片信息">{{ v.title }}</div>
-                                <div class="movie-sub txtHide" title="{{ v.title }}影片信息">{{ v.desc }}</div>
-                            </div>
-                        </a>
+        {% if hot_movies %}
+        <div class="panel border-shadow" data-index="hot">
+            <div class="list">
+                <div class="container-more">
+                    <div class="left-section">
+                        <span class="movie-list-title">热映</span>
                     </div>
-                    {% endfor %}
                 </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-    {% for part in parts %}
-    <div class="panel border-shadow" data-index="{{ loop.index0 }}">
-        <div class="list">
-            <div class="container-more">
-                <div class="left-section">
-                    <span class="movie-list-title">{{ part["cat"] }}</span>
-                </div>
-                <a href="/type/{% if part["cat"] == '电影' %}1{% elif part["cat"] == '电视剧' %}2{% elif part["cat"] == '综艺' %}3{% else %}4{% endif %}.html" class="movie-list-more">更多<span class="iconfont icon-right-line"></span></a>
-            </div>
-            <div class="tab-content active">
-                <div class="movie-list-body flex">
-                    {% for v in part["items"] %}
-                    <div class="movie-list-item">
-                        <a href="/video/{{ v.id }}.html?title={{ v.title|urlencode }}" title="{{ v.title }}">
-                            <div class="movie-post-wrapper">
-                                <div class="movie-post-lazyload Lazy" data-original="/poster/{{ v.id }}.jpg" style="background-image: url('/static/images/load.png')"></div>
-                                <div class="movie-item-score">{{ v.year }}</div>
-                                <div class="movie-item-note">{{ v.note }}</div>
-                            </div>
-                            <div class="movie-info">
-                                <div class="movie-title txtHide" title="{{ v.title }}影片信息">{{ v.title }}</div>
-                                <div class="movie-sub txtHide" title="{{ v.title }}影片信息">{{ v.desc }}</div>
-                            </div>
-                        </a>
+                <div class="tab-content active">
+                    <div class="movie-list-body flex">
+                        {% for v in hot_movies %}
+                        <div class="movie-list-item">
+                            <a href="/video/{{ v.id }}.html?title={{ v.title|urlencode }}" title="{{ v.title }}">
+                                <div class="movie-post-wrapper">
+                                    <div class="movie-post-lazyload Lazy" data-original="/poster/{{ v.id }}.jpg" style="background-image: url('/static/images/load.png')"></div>
+                                    <div class="movie-item-score">{{ v.year }}</div>
+                                    <div class="movie-item-note">{{ v.note }}</div>
+                                </div>
+                                <div class="movie-info">
+                                    <div class="movie-title txtHide" title="{{ v.title }}影片信息">{{ v.title }}</div>
+                                    <div class="movie-sub txtHide" title="{{ v.title }}影片信息">{{ v.desc }}</div>
+                                </div>
+                            </a>
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
                 </div>
             </div>
         </div>
+        {% endif %}
+        {% for part in parts %}
+        <div class="panel border-shadow" data-index="{{ loop.index0 }}">
+            <div class="list">
+                <div class="container-more">
+                    <div class="left-section">
+                        <span class="movie-list-title">{{ part["cat"] }}</span>
+                    </div>
+                    <a href="/type/{% if part["cat"] == '电影' %}1{% elif part["cat"] == '电视剧' %}2{% elif part["cat"] == '综艺' %}3{% else %}4{% endif %}.html" class="movie-list-more">更多<span class="iconfont icon-right-line"></span></a>
+                </div>
+                <div class="tab-content active">
+                    <div class="movie-list-body flex">
+                        {% for v in part["items"] %}
+                        <div class="movie-list-item">
+                            <a href="/video/{{ v.id }}.html?title={{ v.title|urlencode }}" title="{{ v.title }}">
+                                <div class="movie-post-wrapper">
+                                    <div class="movie-post-lazyload Lazy" data-original="/poster/{{ v.id }}.jpg" style="background-image: url('/static/images/load.png')"></div>
+                                    <div class="movie-item-score">{{ v.year }}</div>
+                                    <div class="movie-item-note">{{ v.note }}</div>
+                                </div>
+                                <div class="movie-info">
+                                    <div class="movie-title txtHide" title="{{ v.title }}影片信息">{{ v.title }}</div>
+                                    <div class="movie-sub txtHide" title="{{ v.title }}影片信息">{{ v.desc }}</div>
+                                </div>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        <ul class="fixed-nav">
+            <li class="fixed-nav-content flex first ecTop" data-id="hot">热映</li>
+            <li class="fixed-nav-content flex first ecTop" data-id="0">电影</li>
+            <li class="fixed-nav-content flex first ecTop" data-id="1">剧集</li>
+            <li class="fixed-nav-content flex first ecTop" data-id="2">综艺</li>
+            <li class="fixed-nav-content flex first ecTop" data-id="3">动漫</li>
+            <li class="fixed-nav-content flex last ecTop"><span class="iconfont icon-shouqi"></span></li>
+        </ul>
     </div>
-    {% endfor %}
-    <ul class="fixed-nav">
-        <li class="fixed-nav-content flex first ecTop" data-id="hot">热映</li>
-        <li class="fixed-nav-content flex first ecTop" data-id="0">电影</li>
-        <li class="fixed-nav-content flex first ecTop" data-id="1">剧集</li>
-        <li class="fixed-nav-content flex first ecTop" data-id="2">综艺</li>
-        <li class="fixed-nav-content flex first ecTop" data-id="3">动漫</li>
-        <li class="fixed-nav-content flex last ecTop"><span class="iconfont icon-shouqi"></span></li>
-    </ul>
+    <!-- 离线下载 tab -->
+    <div id="tabDownload" style="display:none">
+        <div class="panel border-shadow" id="downloadSection">
+            <div class="list">
+                <div class="container-more">
+                    <div class="left-section">
+                        <span class="movie-list-title">离线下载</span>
+                    </div>
+                    <a href="javascript:void(0)" onclick="showDownloadDiag();return false;" style="font-size:12px;color:#999">诊断</a>
+                </div>
+                <div class="tab-content active" id="downloadList" style="padding:0 14px 10px"></div>
+                <pre id="downloadDiag" style="display:none;margin:0 14px 12px;padding:10px;background:#f6f6f6;border-radius:8px;font-size:11px;line-height:1.5;color:#444;white-space:pre-wrap;word-break:break-all;max-height:50vh;overflow:auto"></pre>
+            </div>
+        </div>
+    </div>
+    <!-- 底部 tab bar -->
+    <div id="bottomTabBar" style="position:fixed;bottom:0;left:0;right:0;z-index:999;background:#fff;border-top:1px solid #e5e5e5;display:flex;padding:8px 0 12px;box-shadow:0 -2px 8px rgba(0,0,0,.08)">
+        <div class="tabbar-item" id="tabBtnHome" style="flex:1;text-align:center;cursor:pointer;padding:4px 0" onclick="switchTab('home')">
+            <div style="font-size:20px;line-height:1">🏠</div>
+            <div style="font-size:11px;margin-top:4px;color:#333;font-weight:600">首页</div>
+        </div>
+        <div class="tabbar-item" id="tabBtnDownload" style="flex:1;text-align:center;cursor:pointer;padding:4px 0" onclick="switchTab('download')">
+            <div style="font-size:20px;line-height:1">⬇️</div>
+            <div style="font-size:11px;margin-top:4px;color:#999">离线下载</div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 {% block scripts %}
 <style>
     .head .banner-box { width: 100% !important; height: auto !important; }
-    .banner-box .swiper-slide { background: #111; padding-top: 58% !important; }
-    .banner-box .img-lazyload { object-fit: contain; }
+    .banner-box .swiper-slide { background: #111; }
+    .banner-box { overflow: hidden; }
+    .banner-box img { object-fit: contain; }
+    .mobile-main-type-extra { padding-bottom: 60px; }
 </style>
 <script src="/static/js/toast.script.js"></script>
 <script>
@@ -134,6 +145,7 @@ $(function () {
         ]).then(function(results) {
             var completedRecords = results[0].completed || [];
             var active = results[1].active || [];
+            completedRecords = mergeNativeRecords(completedRecords);
             var hadActive = window._hadActiveDownloads || false;
             window._hadActiveDownloads = active.length > 0;
             renderDownloadSection(container, completedRecords, active);
@@ -145,6 +157,33 @@ $(function () {
         }).catch(function() {
             renderDownloadSection(container, [], []);
         });
+    }
+    // 合并 App 原生记录(SharedPreferences 内存缓存),避免 XML 被覆盖后记录丢失
+    function mergeNativeRecords(records) {
+        var byKey = {};
+        for (var i = 0; i < records.length; i++) byKey[records[i].key || ('idx' + i)] = records[i];
+        try {
+            if (window.AndroidBridge && window.AndroidBridge.getDownloadRecords) {
+                var native = JSON.parse(window.AndroidBridge.getDownloadRecords() || '[]');
+                for (var j = 0; j < native.length; j++) {
+                    var n = native[j];
+                    var key = (n.vid || 0) + '_' + (n.src || 0) + '_' + (n.ep || 0);
+                    var old = byKey[key];
+                    if (!old) {
+                        n.key = key;
+                        n.exists = !!n.size;
+                        byKey[key] = n;
+                    } else if (!old.path && n.path) {
+                        old.path = n.path;
+                        old.size = n.size || old.size;
+                        old.exists = !!n.size;
+                    }
+                }
+            }
+        } catch (e) {}
+        var out = [];
+        for (var k in byKey) if (byKey.hasOwnProperty(k)) out.push(byKey[k]);
+        return out;
     }
     function renderDownloadSection(container, completed, active) {
         if (!completed.length && !active.length) {
@@ -189,6 +228,7 @@ $(function () {
     function renderActiveItem(a) {
         var pct = a.pct || 0;
         var statusText = a.total > 0 ? (a.done + '/' + a.total + ' 片段 ' + pct + '%') : '正在解析...';
+        if (a.status === 'processing') statusText = a.stage || '正在合成为可播放文件...';
         if (a.status === 'error') statusText = '失败: ' + (a.error || '未知错误');
         return '<div class="download-record" style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5">' +
             '<div style="flex:1;min-width:0">' +
@@ -209,7 +249,8 @@ $(function () {
             else if (r.size > 1024) sizeText = (r.size / 1024).toFixed(0) + ' KB';
             else sizeText = r.size + ' B';
         }
-        return '<div class="download-record" data-key="' + (r.key || '').replace(/"/g, '&quot;') + '" data-path="' + encodeURIComponent(r.path || '') + '" style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5;' + left + '">' +
+        var missing = (r.exists === false || (r.size === 0 && !r.path)) ? ' data-missing="1"' : '';
+        return '<div class="download-record" data-key="' + (r.key || '').replace(/"/g, '&quot;') + '" data-path="' + encodeURIComponent(r.path || '') + '"' + missing + ' style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5;' + left + '">' +
             '<div style="flex:1;min-width:0">' +
             (nested ? '' : '<div style="font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (r.title || '').replace(/</g, '&lt;') + '</div>') +
             '<div style="font-size:12px;color:#666;margin-top:2px">' + (r.episode || '').replace(/</g, '&lt;') + (sizeText ? ' <span style="color:#999">' + sizeText + '</span>' : '') + '</div>' +
@@ -224,9 +265,20 @@ $(function () {
                 e.preventDefault();
                 var rec = link.closest('.download-record');
                 var path = decodeURIComponent(rec.getAttribute('data-path') || '');
-                if (window.AndroidBridge && window.AndroidBridge.openLocalVideo && path) {
-                    window.AndroidBridge.openLocalVideo(path);
+                var missing = rec.getAttribute('data-missing') === '1';
+                if (!window.AndroidBridge || !window.AndroidBridge.openLocalVideo) {
+                    alert('当前环境不支持本地播放，请在 App 内打开');
+                    return;
                 }
+                if (!path) {
+                    alert('该记录缺少文件路径，请重新下载本集');
+                    return;
+                }
+                if (missing) {
+                    alert('文件已被删除或移动，请重新下载本集');
+                    return;
+                }
+                window.AndroidBridge.openLocalVideo(path);
             });
         });
         container.querySelectorAll('.dl-delete').forEach(function(btn) {
@@ -277,6 +329,65 @@ $(function () {
         }
     });
 });
+function showDownloadDiag() {
+    var el = document.getElementById('downloadDiag');
+    if (!el) return;
+    if (el.style.display !== 'none') { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.textContent = '读取中...';
+    fetch('/api/debug_downloads').then(function(r) { return r.json(); }).then(function(d) {
+        var lines = [];
+        lines.push('下载目录: ' + (d.dir || '(空)'));
+        lines.push('目录文件数: ' + ((d.files || []).length));
+        (d.files || []).slice(0, 30).forEach(function(f) {
+            lines.push('  - ' + f.name + '  ' + f.size + 'B');
+        });
+        lines.push('');
+        lines.push('全部候选目录:');
+        (d.dirs || []).forEach(function(x) {
+            lines.push('  ' + x.dir + '  (' + x.count + ')');
+        });
+        lines.push('');
+        lines.push('XML记录 (xml_exists=' + d.xml_exists + '):');
+        (d.records || []).forEach(function(r) {
+            lines.push('  ' + r.key + ' exists=' + r.path_exists + '  ' + r.value);
+        });
+        lines.push('');
+        lines.push('下载日志(尾部):');
+        (d.log || []).forEach(function(l) { lines.push('  ' + l.replace(/\s+$/, '')); });
+        lines.push('');
+        lines.push('播放日志(尾部):');
+        (d.player_log || []).forEach(function(l) { lines.push('  ' + l.replace(/\s+$/, '')); });
+        if (d.dir_error) lines.push('dir_error: ' + d.dir_error);
+        if (d.xml_error) lines.push('xml_error: ' + d.xml_error);
+        el.textContent = lines.join('\n');
+    }).catch(function(e) {
+        el.textContent = '诊断请求失败: ' + e.message;
+    });
+}
+
+function switchTab(tab) {
+    var home = document.getElementById('tabHome');
+    var dl = document.getElementById('tabDownload');
+    var btnHome = document.getElementById('tabBtnHome');
+    var btnDl = document.getElementById('tabBtnDownload');
+    if (tab === 'home') {
+        home.style.display = 'block';
+        dl.style.display = 'none';
+        btnHome.querySelector('div:last-child').style.color = '#333';
+        btnHome.querySelector('div:last-child').style.fontWeight = '600';
+        btnDl.querySelector('div:last-child').style.color = '#999';
+        btnDl.querySelector('div:last-child').style.fontWeight = 'normal';
+    } else {
+        home.style.display = 'none';
+        dl.style.display = 'block';
+        btnDl.querySelector('div:last-child').style.color = '#333';
+        btnDl.querySelector('div:last-child').style.fontWeight = '600';
+        btnHome.querySelector('div:last-child').style.color = '#999';
+        btnHome.querySelector('div:last-child').style.fontWeight = 'normal';
+        loadDownloads();
+    }
+}
 </script>
 {% endblock %}
 

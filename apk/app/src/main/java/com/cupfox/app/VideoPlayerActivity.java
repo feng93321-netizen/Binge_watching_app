@@ -24,6 +24,40 @@ import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
 
 public class VideoPlayerActivity extends Activity {
+    private static final String LOG_TAG = "CupfoxPlayer";
+
+    /** 写播放诊断日志到 files/player.log,供 /api/debug_downloads 读取。 */
+    static void plog(android.content.Context ctx, String msg) {
+        try {
+            android.util.Log.d(LOG_TAG, msg);
+            java.io.File f = new java.io.File(ctx.getFilesDir(), "player.log");
+            String line = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+                    .format(new java.util.Date()) + " " + msg + "\n";
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f, true);
+            out.write(line.getBytes("UTF-8"));
+            out.close();
+            if (f.length() > 200 * 1024) {
+                // 简单裁剪,避免无限增长
+                String all = readAll(f);
+                int keep = Math.max(0, all.length() - 100 * 1024);
+                java.io.FileOutputStream o2 = new java.io.FileOutputStream(f, false);
+                o2.write(all.substring(keep).getBytes("UTF-8"));
+                o2.close();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    static String readAll(java.io.File f) {
+        try {
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            byte[] b = new byte[(int) f.length()];
+            int n = in.read(b);
+            in.close();
+            return n > 0 ? new String(b, 0, n, "UTF-8") : "";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
     private ExoPlayer player;
     private PlayerView playerView;
     private TextView topBar, timeText, centerIndicator;
@@ -153,6 +187,17 @@ public class VideoPlayerActivity extends Activity {
     private void initPlayer() {
         if (videoFilePath == null || videoFilePath.isEmpty()) { finish(); return; }
         try {
+            java.io.File vf = new java.io.File(videoFilePath);
+            plog(this, "open path=" + videoFilePath + " exists=" + vf.exists()
+                    + " size=" + (vf.exists() ? vf.length() : -1)
+                    + " readable=" + vf.canRead());
+            if (!vf.exists()) {
+                plog(this, "file missing, abort");
+                handler.post(() -> android.widget.Toast.makeText(this, "文件不存在，请重新下载",
+                        android.widget.Toast.LENGTH_LONG).show());
+                finish();
+                return;
+            }
             DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(30000, 60000, 1500, 5000)
                 .build();
@@ -164,7 +209,11 @@ public class VideoPlayerActivity extends Activity {
             player.addListener(new Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {
+                    VideoPlayerActivity.plog(VideoPlayerActivity.this,
+                        "state=" + state + (player == null ? "" : (" pos=" + player.getCurrentPosition())));
                     if (state == Player.STATE_READY) {
+                        VideoPlayerActivity.plog(VideoPlayerActivity.this,
+                            "READY duration=" + (player == null ? -1 : player.getDuration()));
                         showBars();
                         handler.post(updateRunnable);
                     } else if (state == Player.STATE_ENDED) {
@@ -175,13 +224,45 @@ public class VideoPlayerActivity extends Activity {
                 @Override
                 public void onPlayerError(PlaybackException error) {
                     android.util.Log.e("VideoPlayer", "ExoPlayer error", error);
+                    VideoPlayerActivity.plog(VideoPlayerActivity.this,
+                        "ERROR code=" + (error == null ? -1 : error.errorCode)
+                        + " name=" + (error == null ? "" : error.getErrorCodeName())
+                        + " msg=" + (error == null ? "" : String.valueOf(error.getMessage()))
+                        + " cause=" + (error == null || error.getCause() == null ? "" : String.valueOf(error.getCause())));
+                    final String msg;
+                    if (error != null && error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND) {
+                        msg = "文件不存在，请重新下载";
+                    } else if (error != null && error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED) {
+                        msg = "视频文件损坏，请重新下载";
+                    } else {
+                        msg = "播放失败，请重新下载";
+                    }
+                    handler.post(() -> {
+                        try {
+                            android.widget.Toast.makeText(VideoPlayerActivity.this, msg,
+                                android.widget.Toast.LENGTH_LONG).show();
+                        } catch (Exception ignored) {}
+                    });
                 }
             });
 
-            MediaItem mediaItem = MediaItem.fromUri("file://" + videoFilePath);
+            MediaItem mediaItem = MediaItem.fromUri(android.net.Uri.fromFile(new java.io.File(videoFilePath)));
             player.setMediaItem(mediaItem);
             player.prepare();
             player.setPlayWhenReady(true);
+            // 看门狗: 长时间停在 buffering 说明文件时间戳/编码异常,给出明确提示而不是黑屏
+            handler.postDelayed(() -> {
+                try {
+                    if (player == null) return;
+                    int st = player.getPlaybackState();
+                    plog(this, "watchdog state=" + st + " pos=" + player.getCurrentPosition());
+                    if (st == Player.STATE_BUFFERING) {
+                        plog(this, "stuck buffering >12s");
+                        android.widget.Toast.makeText(this,
+                            "该文件解码异常，播放可能失败，建议重新下载", android.widget.Toast.LENGTH_LONG).show();
+                    }
+                } catch (Throwable ignored) {}
+            }, 12000);
         } catch (Exception e) {
             android.util.Log.e("VideoPlayer", "init failed", e);
             finish();
