@@ -12,7 +12,7 @@
   </a>
 </p>
 
-<p align="center"><b>手机扫码直接下载</b> · <code>cupfox-release.apk</code> · 48.5 MB · arm64-v8a</p>
+<p align="center"><b>手机扫码直接下载</b> · <code>cupfox-release.apk</code> · 50.8 MB · arm64-v8a</p>
 
 - 直接下载:<https://github.com/feng93321-netizen/Binge_watching_app/releases/latest/download/cupfox-release.apk>
 - Release 页面:<https://github.com/feng93321-netizen/Binge_watching_app/releases/tag/v2026.12.15>
