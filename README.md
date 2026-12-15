@@ -15,7 +15,9 @@
 <p align="center"><b>手机扫码直接下载</b> · <code>cupfox-release.apk</code> · 48.5 MB · arm64-v8a</p>
 
 - 直接下载:<https://github.com/feng93321-netizen/Binge_watching_app/releases/latest/download/cupfox-release.apk>
-- Release 页面:<https://github.com/feng93321-netizen/Binge_watching_app/releases/tag/v2026.12.04>
+- Release 页面:<https://github.com/feng93321-netizen/Binge_watching_app/releases/tag/v2026.12.15>
+
+> **v2026.12.15 更新**：内置 AI 影视助手（对话式搜索 / 推荐 / 播放 / 详情查询），支持 OpenAI 兼容协议与 Anthropic 协议，模型与 API Key 可在 App 内设置页自行配置。
 - 文件页:<https://github.com/feng93321-netizen/Binge_watching_app/blob/main/cupfox-release.apk>
 - 安装提示:需允许「安装未知来源应用」;若微信/QQ 内置浏览器拦截下载,请改用系统相机或手机浏览器扫码。
 
